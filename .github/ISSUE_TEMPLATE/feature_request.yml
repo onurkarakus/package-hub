@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an idea for PackageHub
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PackageHub is local-first: no account, no telemetry, and no network request of its own unless `packageHub.onlineLookups` is on. Ideas that keep it that way are the most likely to land.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem or the workflow, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How it could look or behave. A sample project file is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today?
+      description: Workarounds or other tools you use now, if any.
+    validations:
+      required: false
