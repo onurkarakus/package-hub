@@ -499,10 +499,49 @@ interface WriteContext {
 }
 
 /**
+ * Asks before PackageHub writes to a file that has unsaved changes in an
+ * editor. Without this the user's own edits would be saved without asking
+ * (editor writes) or be in conflict with the file on disk (dotnet writes).
+ * Throws when the user does not save, so nothing is written to that file.
+ */
+async function confirmUnsavedChanges(filePaths: string[]): Promise<void> {
+	const keys = new Set(filePaths.map((filePath) => pathKey(filePath)));
+	const dirty = vscode.workspace.textDocuments.filter((document) => document.isDirty && document.uri.scheme === "file" && keys.has(pathKey(document.uri.fsPath)));
+	if (dirty.length === 0) {
+		return;
+	}
+	const names = dirty.map((document) => path.basename(document.uri.fsPath)).join(", ");
+	const save = vscode.l10n.t("Save and Continue");
+	const choice = await vscode.window.showWarningMessage(
+		vscode.l10n.t("{0} has unsaved changes.", names),
+		{ modal: true, detail: vscode.l10n.t("PackageHub needs to write to this file. Save your changes first, or cancel and nothing is written to it.") },
+		save
+	);
+	if (choice !== save) {
+		throw new Error(vscode.l10n.t("{0} has unsaved changes. Nothing was written to it.", names));
+	}
+	for (const document of dirty) {
+		if (!await document.save()) {
+			throw new Error(vscode.l10n.t("{0} could not be saved. Nothing was written to it.", path.basename(document.uri.fsPath)));
+		}
+	}
+}
+
+/**
+ * The files that dotnet add or remove package may write: the project and,
+ * with Central Package Management, the nearest Directory.Packages.props.
+ */
+async function confirmUnsavedForDotnet(projectPath: string): Promise<void> {
+	const props = await findNearestFile(path.dirname(projectPath), "Directory.Packages.props");
+	await confirmUnsavedChanges(props ? [projectPath, props] : [projectPath]);
+}
+
+/**
  * Replaces the whole text of a file through the editor, so open editors and
  * undo stay in step. The save does not start another scan.
  */
 async function rewriteFile(filePath: string, transform: (text: string) => string | undefined, failure: string): Promise<void> {
+	await confirmUnsavedChanges([filePath]);
 	const uri = vscode.Uri.file(filePath);
 	const document = await vscode.workspace.openTextDocument(uri);
 	const text = document.getText();
@@ -640,12 +679,14 @@ async function applyVersionEdit(plan: EditPlan, target: WriteTarget, context: Wr
 
 	const exact = !declared || write.text === target.version;
 	if (exact && plan.kind === "dotnet-add") {
+		await confirmUnsavedForDotnet(target.projectPath);
 		await dotnetCli.updatePackage(target.projectPath, target.packageId, target.version);
 		return;
 	}
 
 	const location = declared ?? (plan.kind === "xml-edit" ? { filePath: plan.filePath, tag: plan.tag, attribute: plan.attribute, raw: "" } : undefined);
 	if (!location) {
+		await confirmUnsavedForDotnet(target.projectPath);
 		await dotnetCli.updatePackage(target.projectPath, target.packageId, target.version);
 		return;
 	}
@@ -1304,6 +1345,7 @@ async function addPackage(args?: { packageId?: unknown; version?: unknown; query
 			for (const target of targets) {
 				progress.report({ message: `${packageId} ${version} → ${target.projectName}` });
 				try {
+					await confirmUnsavedForDotnet(target.projectPath);
 					await dotnetCli.updatePackage(target.projectPath, packageId, version);
 					added += 1;
 				} catch (error) {
@@ -2568,6 +2610,7 @@ export function activate(context: vscode.ExtensionContext) {
 						for (const target of writeTargetsList) {
 							progress.report({ message: vscode.l10n.t("{0} → latest ({1})", packageId, target.projectName) });
 							try {
+								await confirmUnsavedForDotnet(target.projectPath);
 								await dotnetCli.updatePackage(target.projectPath, packageId);
 								written += 1;
 							} catch (error) {
@@ -2681,6 +2724,7 @@ export function activate(context: vscode.ExtensionContext) {
 							message: vscode.l10n.t("{0} removing → {1}", packageId, workspaceScanner.getProjectName(project)),
 						});
 						try {
+							await confirmUnsavedForDotnet(project.fsPath);
 							await dotnetCli.removePackage(project.fsPath, packageId);
 							removed += 1;
 						} catch (error) {
