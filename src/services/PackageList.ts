@@ -1,7 +1,7 @@
 import * as path from "path";
 import { PackageEntry, PackageInfo } from "../models/PackageInfo";
 import { compareNuGetVersions, normalizeSeverity, Severity, severityRank } from "../utils/nugetAudit";
-import { projectNameFromPath } from "./projectFiles";
+import { noteProjectPaths, projectNameFromPath } from "./projectFiles";
 
 export type PackageListKind = "vulnerable" | "outdated" | "deprecated" | "installed";
 
@@ -102,7 +102,14 @@ export function parsePackageListJson(
     const listedPaths: string[] = [];
     const unreadableNames: string[] = [];
 
-    for (const project of Array.isArray(data.projects) ? data.projects : []) {
+    const listedProjects: any[] = Array.isArray(data.projects) ? data.projects : [];
+    // Same-named projects in one listing must keep different names.
+    noteProjectPaths(listedProjects
+        .map((project) => String(project?.path || project?.projectPath || ""))
+        .filter(Boolean)
+        .map((rawPath) => resolveProject(rawPath)));
+
+    for (const project of listedProjects) {
         const rawPath = String(project?.path || project?.projectPath || "");
         const projectPath = rawPath ? resolveProject(rawPath) : "";
         const projectName = projectPath ? projectNameFromPath(projectPath) : "Unknown";

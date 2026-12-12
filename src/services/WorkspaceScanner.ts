@@ -1,9 +1,10 @@
 import * as vscode from "vscode";
-import { PROJECT_GLOB, projectNameFromPath } from "./projectFiles";
+import { PROJECT_GLOB, projectNameFromPath, setWorkspaceProjectPaths } from "./projectFiles";
 import { logger } from "../utils/logger";
 
 export class WorkspaceScanner {
     private readonly cache = new Map<string, Promise<vscode.Uri[]>>();
+    private notedProjects: Promise<vscode.Uri[]> | undefined;
 
     /**
      * Drops the cached file lists. Called when a project, solution, props or
@@ -46,7 +47,14 @@ export class WorkspaceScanner {
    * Finds every C#, F# and Visual Basic project file.
    */
     async findProjects(): Promise<vscode.Uri[]> {
-        return this.find(PROJECT_GLOB, "Could not read projects");
+        const projects = await this.find(PROJECT_GLOB, "Could not read projects");
+        // Remember the projects once per file search, for same-name labels.
+        const job = this.cache.get(PROJECT_GLOB);
+        if (job && job !== this.notedProjects) {
+            this.notedProjects = job;
+            setWorkspaceProjectPaths(projects.map((project) => project.fsPath));
+        }
+        return projects;
     }
 
     /**
