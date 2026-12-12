@@ -50,6 +50,28 @@
     "color": "#184E57",
     "theme": "dark"
   },
+  "badges": [
+    {
+      "url": "https://vsmarketplacebadges.dev/version-short/onurkarakus.package-hub.png",
+      "href": "https://marketplace.visualstudio.com/items?itemName=onurkarakus.package-hub",
+      "description": "Visual Studio Marketplace version"
+    },
+    {
+      "url": "https://vsmarketplacebadges.dev/installs-short/onurkarakus.package-hub.png",
+      "href": "https://marketplace.visualstudio.com/items?itemName=onurkarakus.package-hub",
+      "description": "Visual Studio Marketplace installs"
+    },
+    {
+      "url": "https://img.shields.io/open-vsx/v/onurkarakus/package-hub.png?label=Open%20VSX",
+      "href": "https://open-vsx.org/extension/onurkarakus/package-hub",
+      "description": "Open VSX version"
+    },
+    {
+      "url": "https://img.shields.io/open-vsx/dt/onurkarakus/package-hub.png?label=Open%20VSX%20downloads",
+      "href": "https://open-vsx.org/extension/onurkarakus/package-hub",
+      "description": "Open VSX downloads"
+    }
+  ],
   "activationEvents": [
     "workspaceContains:**/*.{csproj,fsproj,vbproj,sln,slnx}",
     "workspaceContains:**/Directory.Packages.props"
