@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The Marketplace and Open VSX listing name is now **PackageHub – NuGet Package Manager & Vulnerability Checker**, so searches for NuGet find it. Commands, views and settings keep the PackageHub name.
+
 ## [0.3.0] - 2026-11-22
 
 ### Added
