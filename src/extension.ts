@@ -1499,7 +1499,29 @@ async function removeUnusedCentralVersions(): Promise<void> {
 			files.push({ filePath: uri.fsPath, text });
 		}
 	}
-	const unused = findUnusedCentralVersions(files, evaluated);
+	// The evaluation drops references under a Condition (for example one
+	// target framework), so the written references count as used too.
+	const sourcePaths = new Map<string, string>();
+	const addSource = (filePath: string | undefined) => {
+		if (filePath && !sourcePaths.has(pathKey(filePath))) {
+			sourcePaths.set(pathKey(filePath), filePath);
+		}
+	};
+	projects.forEach((project) => addSource(project.fsPath));
+	(await workspaceScanner.findBuildPropsFiles()).forEach((uri) => addSource(uri.fsPath));
+	for (const evaluation of evaluated) {
+		for (const item of [...evaluation.packageReferences, ...evaluation.globalPackageReferences]) {
+			addSource(item.definingFile);
+		}
+	}
+	const sources: { filePath: string; text: string }[] = [];
+	for (const filePath of sourcePaths.values()) {
+		const text = await readText(filePath);
+		if (text !== undefined) {
+			sources.push({ filePath, text });
+		}
+	}
+	const unused = findUnusedCentralVersions(files, evaluated, sources);
 	if (unused.length === 0) {
 		vscode.window.showInformationMessage(vscode.l10n.t("Every PackageVersion in Directory.Packages.props is used by a project."));
 		return;

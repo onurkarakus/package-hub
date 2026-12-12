@@ -20,15 +20,29 @@ export interface UnusedCentralVersion {
  * props file it imports, so a package used anywhere in the workspace stays.
  * Only `Include` entries are listed; `Update` entries change an item defined
  * elsewhere and are left alone.
+ *
+ * The evaluation leaves out references under a Condition that does not hold
+ * for it, such as one target framework of a multi-targeted project. So every
+ * PackageReference or GlobalPackageReference written in `sourceFiles` (the
+ * project files and the props and targets they import) counts as used as
+ * well, whatever its Condition.
  */
 export function findUnusedCentralVersions(
     propsFiles: { filePath: string; text: string }[],
-    evaluations: ProjectEvaluation[]
+    evaluations: ProjectEvaluation[],
+    sourceFiles: { filePath: string; text: string }[] = []
 ): UnusedCentralVersion[] {
     const used = new Set<string>();
     for (const evaluation of evaluations) {
         for (const item of [...evaluation.packageReferences, ...evaluation.globalPackageReferences]) {
             used.add(item.id.toLowerCase());
+        }
+    }
+    for (const file of [...propsFiles, ...sourceFiles]) {
+        for (const ref of readPackageRefs(file.text)) {
+            if (ref.tag !== "PackageVersion") {
+                used.add(ref.id.toLowerCase());
+            }
         }
     }
     const result: UnusedCentralVersion[] = [];
