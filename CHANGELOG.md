@@ -1,10 +1,19 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.1] - 2026-12-12
 
 ### Changed
 
 - The Marketplace and Open VSX listing name is now **PackageHub – NuGet Package Manager & Vulnerability Checker**, so searches for NuGet find it. Commands, views and settings keep the PackageHub name.
+- The README starts with why PackageHub, how to install it and a short what's new, and shows Marketplace and Open VSX badges.
+
+### Fixed
+
+- **Remove Unused Central Versions** listed a `PackageVersion` as unused when a project referenced it only under a `Condition`, such as one target framework, and removing it broke that target's restore. A package written in any `PackageReference` or `GlobalPackageReference` of a project file, or of the props and targets files it imports, is now kept, whatever its `Condition`.
+- Two projects with the same file name, such as `Orders/Api.csproj` and `Billing/Api.csproj`, were shown and updated as one project. They are now kept apart and labeled with their folder.
+- Updating a `$(Property)` version also changed definitions of that property under a `Condition`. Only the definition that MSBuild uses is changed now.
+- Before writing to a project, `Directory.Packages.props` or another file that has unsaved changes in the editor, PackageHub asks you to save first (**Save and Continue**) or cancel. Before, your unsaved edits were saved along with its change.
+- With `packageHub.onlineLookups` on, a compressed response from nuget.org is now also limited in size after it is unpacked.
 
 ## [0.3.0] - 2026-11-22
 
