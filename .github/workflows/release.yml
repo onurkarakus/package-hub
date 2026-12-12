@@ -1,0 +1,135 @@
+name: Release
+
+# Runs only when started by hand: Actions > Release > Run workflow.
+#
+#   dry-run  tests and builds the VSIX. Download it from the run page.
+#   release  the same, then tags v<version> on the commit it ran on and creates
+#            a GitHub Release with the CHANGELOG.md section and the VSIX.
+#
+# Nothing is published to the Visual Studio Marketplace or Open VSX, and no
+# store token is used. Upload the file there by hand (PUBLISHING.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run builds only; release also creates the tag and the GitHub Release"
+        type: choice
+        options:
+          - dry-run
+          - release
+        default: dry-run
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check version and notes
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Version, CHANGELOG section, tag and branch
+        id: version
+        env:
+          MODE: ${{ inputs.mode }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version $version"
+          node scripts/release-notes.mjs "$version" > /dev/null
+
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            if [ "$MODE" = "release" ]; then
+              echo "::error::Tag v$version already exists. Raise the version in package.json and add its CHANGELOG.md section."
+              exit 1
+            fi
+            echo "::warning::Tag v$version already exists. A release run would stop here."
+          elif [ "$status" -ne 2 ]; then
+            echo "::error::Could not read the tags of the repository."
+            exit 1
+          fi
+
+          if [ "$MODE" = "release" ] && [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            echo "::error::Run releases from $DEFAULT_BRANCH, not $GITHUB_REF_NAME."
+            exit 1
+          fi
+
+  test:
+    name: Test
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      # The sample workspace targets net8.0 and the tests run dotnet restore.
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - run: npm ci
+      - name: Types, lint, build and tests on current VS Code
+        run: xvfb-run -a npm test
+      - name: Tests on the oldest supported VS Code
+        run: xvfb-run -a npm run test:min
+
+  build:
+    name: Build VSIX
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Package
+        run: npm run package:vsix
+      - name: VSIX exists
+        run: |
+          test -f "package-hub-$VERSION.vsix" || { echo "::error::package-hub-$VERSION.vsix was not built."; exit 1; }
+          unzip -l "package-hub-$VERSION.vsix" | tail -1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-hub-${{ env.VERSION }}-vsix
+          path: package-hub-${{ env.VERSION }}.vsix
+          if-no-files-found: error
+          retention-days: 30
+      - name: Tag and GitHub Release
+        if: inputs.mode == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "package-hub-$VERSION.vsix" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "PackageHub $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"
