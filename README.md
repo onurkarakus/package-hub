@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Your NuGet packages, checked on every line.</b><br>
-  See which packages in your C#, F# and Visual Basic projects are vulnerable, outdated or deprecated, add new ones, and apply the safe update in a few clicks.
+  See which packages in your C#, F# and Visual Basic projects are vulnerable, outdated or deprecated, add new ones, align versions with Central Package Management (Directory.Packages.props), and apply the safe update in a few clicks.
 </p>
 
 <p align="center">
