@@ -131,6 +131,40 @@ export interface PropertyDefinition {
     value: string;
 }
 
+interface PropertyMatch {
+    /** Offset of the value in the text. */
+    start: number;
+    end: number;
+    value: string;
+    conditional: boolean;
+}
+
+/**
+ * Every definition of an MSBuild property in one file, comments left out. A
+ * definition with a Condition on itself or on its PropertyGroup is marked
+ * conditional.
+ */
+function propertyMatches(text: string, name: string): PropertyMatch[] {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`(<${escaped}(\\s[^>]*)?>)([^<]*)</${escaped}\\s*>`, "gi");
+    const masked = text.replace(/<!--[\s\S]*?(-->|$)/g, (comment) => comment.replace(/[^\r\n]/g, " "));
+    const result: PropertyMatch[] = [];
+    for (const match of masked.matchAll(pattern)) {
+        const index = match.index ?? 0;
+        const before = masked.slice(0, index);
+        const group = before.lastIndexOf("<PropertyGroup");
+        const groupTag = group >= 0 ? masked.slice(group, masked.indexOf(">", group) + 1) : "";
+        const start = index + match[1].length;
+        result.push({
+            start,
+            end: start + match[3].length,
+            value: match[3],
+            conditional: /\bCondition\s*=/.test(match[2] ?? "") || /\bCondition\s*=/.test(groupTag),
+        });
+    }
+    return result;
+}
+
 /**
  * Finds the last plain definition of an MSBuild property in the given files,
  * read in import order (the last one wins, as in MSBuild). Conditions are not
@@ -141,41 +175,25 @@ export function findPropertyDefinition(
     name: string
 ): PropertyDefinition | "conditional" | undefined {
     let found: PropertyDefinition | "conditional" | undefined;
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp(`<${escaped}(\\s[^>]*)?>([^<]*)</${escaped}\\s*>`, "gi");
     for (const file of files) {
-        const masked = file.text.replace(/<!--[\s\S]*?(-->|$)/g, (comment) => comment.replace(/[^\r\n]/g, " "));
-        for (const match of masked.matchAll(pattern)) {
-            const before = masked.slice(0, match.index ?? 0);
-            const group = before.lastIndexOf("<PropertyGroup");
-            const groupTag = group >= 0 ? masked.slice(group, masked.indexOf(">", group) + 1) : "";
-            const conditional = /\bCondition\s*=/.test(match[1] ?? "") || /\bCondition\s*=/.test(groupTag);
-            found = conditional ? "conditional" : { filePath: file.filePath, value: match[2].trim() };
+        for (const match of propertyMatches(file.text, name)) {
+            found = match.conditional ? "conditional" : { filePath: file.filePath, value: match.value.trim() };
         }
     }
     return found;
 }
 
 /**
- * Sets the value of every plain definition of a property in MSBuild XML.
- * Returns undefined when the property is not defined there.
+ * Sets the value of the last plain definition of a property in MSBuild XML:
+ * the one findPropertyDefinition picks. Definitions under a Condition are left
+ * as written. Returns undefined when the property has no plain definition
+ * there.
  */
 export function setPropertyInXml(xml: string, name: string, value: string): string | undefined {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp(`(<${escaped}(?:\\s[^>]*)?>)([^<]*)(</${escaped}\\s*>)`, "gi");
-    const masked = xml.replace(/<!--[\s\S]*?(-->|$)/g, (comment) => comment.replace(/[^\r\n]/g, " "));
-    let result = "";
-    let cursor = 0;
-    let changed = false;
-    for (const match of masked.matchAll(pattern)) {
-        const start = (match.index ?? 0) + match[1].length;
-        const end = start + match[2].length;
-        result += xml.slice(cursor, start) + value;
-        cursor = end;
-        changed = true;
-    }
-    if (!changed) {
+    const plain = propertyMatches(xml, name).filter((match) => !match.conditional);
+    const last = plain[plain.length - 1];
+    if (!last) {
         return undefined;
     }
-    return result + xml.slice(cursor);
+    return xml.slice(0, last.start) + value + xml.slice(last.end);
 }
