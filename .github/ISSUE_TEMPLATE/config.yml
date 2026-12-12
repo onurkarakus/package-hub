@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://marketplace.visualstudio.com/items?itemName=onurkarakus.package-hub&ssr=false#qna
+    about: Ask a question in the Q&A section of the Marketplace page.
+  - name: FAQ and troubleshooting
+    url: https://github.com/onurkarakus/package-hub#faq-and-troubleshooting
+    about: Answers to common questions, including missing line marks and dotnet not found.

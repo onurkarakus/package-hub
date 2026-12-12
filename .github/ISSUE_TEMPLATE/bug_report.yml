@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in PackageHub does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please do not paste secrets, feed credentials or private code; a small project file is enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A minimal `.csproj`, `.fsproj`, `.vbproj` or `Directory.Packages.props` that shows the problem helps the most.
+      placeholder: |
+        1. Open a folder with a .csproj that references Newtonsoft.Json 12.0.1
+        2. Run "PackageHub: Scan Workspace"
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PackageHub version
+      description: Extensions view → PackageHub, or `code --list-extensions --show-versions`.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: input
+    id: dotnet
+    attributes:
+      label: .NET SDK version
+      description: Output of `dotnet --version`.
+      placeholder: "9.0.100"
+    validations:
+      required: true
+  - type: input
+    id: editor
+    attributes:
+      label: Editor version and OS
+      placeholder: "VS Code 1.147, Windows 11 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installed from
+      options:
+        - Visual Studio Marketplace
+        - Open VSX
+        - VSIX file
+    validations:
+      required: false
+  - type: textarea
+    id: log
+    attributes:
+      label: PackageHub output
+      description: Output panel → **PackageHub** channel. Remove feed URLs, paths or anything private.
+      render: text
+    validations:
+      required: false

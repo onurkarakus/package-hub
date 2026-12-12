@@ -13,6 +13,7 @@
   <a href="https://marketplace.visualstudio.com/items?itemName=onurkarakus.package-hub"><img src="https://vsmarketplacebadges.dev/version-short/onurkarakus.package-hub.png" alt="Marketplace version"></a>
   <a href="https://marketplace.visualstudio.com/items?itemName=onurkarakus.package-hub"><img src="https://vsmarketplacebadges.dev/installs-short/onurkarakus.package-hub.png" alt="Marketplace installs"></a>
   <a href="https://open-vsx.org/extension/onurkarakus/package-hub"><img src="https://img.shields.io/open-vsx/v/onurkarakus/package-hub.png?label=Open%20VSX" alt="Open VSX version"></a>
+  <a href="https://open-vsx.org/extension/onurkarakus/package-hub"><img src="https://img.shields.io/open-vsx/dt/onurkarakus/package-hub.png?label=Open%20VSX%20downloads" alt="Open VSX downloads"></a>
   <a href="https://github.com/onurkarakus/package-hub/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.png" alt="MIT license"></a>
 </p>
 
