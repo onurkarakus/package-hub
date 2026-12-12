@@ -19,34 +19,32 @@
 
 ![The PackageHub Health Dashboard for a four-project solution: a health score of 14 out of 100, cards for vulnerable, outdated and deprecated packages and feeds, the package table with Azure.Identity expanded to show its advisories and the path that brings it in, recommended actions on the right and a project heatmap at the bottom](docs/images/05-dashboard-dark.png)
 
-## New in 0.3
+## Why PackageHub
 
-- **Add a package** from the command palette, the Package Health view or the new **Add package** tab in the dashboard. PackageHub searches the local NuGet cache as you type, with no network request. When you ask for it, `dotnet package search` looks in the package sources from your NuGet.config. Pick the projects and the version, read the summary, and confirm. `dotnet add package` writes the reference, so Central Package Management works as usual.
-- **Align versions** when projects drift apart on one package. One click brings every direct reference to the highest version already in use inside the same major version. Versions are never downgraded and never cross a major version, and a project that sets a different version per target framework keeps it.
-- **What's in this update** in every confirmation: the license, the release notes and the dependency changes, read from the `.nuspec` in the local NuGet cache. With `packageHub.onlineLookups` on, a missing `.nuspec` is read from nuget.org.
-- **`.slnx` solutions** are scanned, restored and watched like `.sln` files.
-- **Visual Basic projects** (`.vbproj`) get the same marks, hover, lightbulb and updates.
-- **Remove unused central versions**: find the `PackageVersion` entries in `Directory.Packages.props` that no project uses, preview them and remove the ones you pick.
-- **Ranges, floating versions and properties**: an update keeps a version range and stays inside it, a floating version such as `1.*` is restored instead of rewritten, and a `$(Property)` version is updated where the property is defined.
-- **Rollback on failure**: when one step of a bulk update fails, every file it touched is put back as it was.
-- **Clickable line marks**: hover a mark for **Update**, **Open Advisory** and **Why is this here?** links.
-- **Badge options**: the view badge can count vulnerable, outdated and deprecated packages. See `packageHub.badge`.
-- **Turkish**: commands, settings, the dashboard and the messages follow VS Code's display language. English stays the default.
+`dotnet list package --vulnerable` tells you that something is wrong. PackageHub shows it where you work and helps you fix it.
 
-## Highlights
+- **On the package line.** Marks in `.csproj`, `.fsproj`, `.vbproj` and `Directory.Packages.props` show vulnerable, outdated, deprecated or current at a glance. Hover a mark for one-click actions.
+- **The safe fix first.** The first suggestion is the highest patch in the same major version, so fixing a vulnerability does not force a major upgrade.
+- **See it before it is written.** A summary shows the version change, the advisories it closes, the projects and files it touches, and license and dependency changes. Nothing is written until you confirm.
+- **The whole solution at once.** The Health Dashboard gives a 0–100 score, a searchable package table, recommended updates you can preview and apply, and a heatmap per project.
+- **Add, align, explain.** Add packages from the local NuGet cache or your package sources, align drifted versions inside one major version, and see **Why is this here?** for any transitive package.
+- **Built for real .NET solutions.** Central Package Management, `VersionOverride`, `GlobalPackageReference`, version ranges, `$(Property)` versions, `.sln` and `.slnx`, C#, F# and Visual Basic.
+- **Local-first.** No account, no telemetry, and no network request of its own unless you turn on online lookups.
 
-- **Health Dashboard** with a 0–100 score, a searchable package table, recommended updates you can preview and apply, and a heatmap per project.
-- **Line marks** in `.csproj`, `.fsproj`, `.vbproj` and `Directory.Packages.props`: vulnerable, outdated, deprecated or current, at a glance. Hover a mark for one-click actions.
-- **Safe updates first**: the highest patch in the same major is always the first suggestion. Nothing is written until you confirm a summary of the change.
-- **Add packages** from the local NuGet cache or your package sources, with a project and version picker and the same confirmation.
-- **Align drifted versions** inside one major version with one click.
-- **Why is this here?** shows which project and package bring in a transitive dependency.
-- **Central Package Management**, `VersionOverride`, `GlobalPackageReference`, `.sln` and `.slnx` solutions, C#, F# and Visual Basic.
-- **Local-first**: no account, no telemetry, and no network request of its own by default.
+## Install
+
+- **VS Code:** get it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=onurkarakus.package-hub), or press `Ctrl+P` and run `ext install onurkarakus.package-hub`.
+- **Cursor, VSCodium and other editors that use Open VSX:** get it from [Open VSX](https://open-vsx.org/extension/onurkarakus/package-hub), or search for **PackageHub** in the Extensions view.
+
+You need `dotnet` on your PATH. Open a folder with a .NET project and PackageHub starts on its own.
+
+## What's new
+
+**0.3** adds packages from the local NuGet cache or your package sources, aligns drifted versions, shows what changes in each update, and supports `.slnx` and Visual Basic projects. Every release is in the [changelog](https://github.com/onurkarakus/package-hub/blob/master/CHANGELOG.md).
 
 ## Quick start
 
-1. Install PackageHub and make sure `dotnet` is on your PATH.
+1. Install PackageHub (see above) and make sure `dotnet` is on your PATH.
 2. Open a folder that contains a `.csproj`, `.fsproj`, `.vbproj`, `.sln`, `.slnx` or `Directory.Packages.props` file. PackageHub starts on its own.
 3. Wait for the startup scan, or run `PackageHub: Scan Workspace`. Saving a project or `.props` file scans again.
 4. Open a project file and read the marks. Hover a yellow line for the details.
