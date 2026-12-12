@@ -48,20 +48,30 @@ export function fetchOnlineText(url: string, timeoutMs = 20000, accept = "*/*"):
             response.on("error", reject);
             response.on("end", () => {
                 try {
-                    let body = Buffer.concat(chunks);
-                    const encoding = String(response.headers["content-encoding"] || "").toLowerCase();
-                    if (encoding === "gzip") {
-                        body = zlib.gunzipSync(body);
-                    } else if (encoding === "deflate") {
-                        body = zlib.inflateSync(body);
-                    }
-                    resolve(body.toString("utf8"));
+                    const encoding = String(response.headers["content-encoding"] || "");
+                    resolve(decodeBody(Buffer.concat(chunks), encoding).toString("utf8"));
                 } catch (error) {
-                    reject(error);
+                    reject(error instanceof RangeError ? new Error(`Response too large: ${url}`) : error);
                 }
             });
         });
         request.on("timeout", () => request.destroy(new Error(`Timed out: ${url}`)));
         request.on("error", reject);
     });
+}
+
+/**
+ * Unpacks a gzip or deflate body. The unpacked size has the same limit as the
+ * downloaded size, so a small compressed answer cannot fill the memory.
+ * Throws a RangeError past the limit.
+ */
+export function decodeBody(body: Buffer, contentEncoding: string, maxBytes = MAX_BYTES): Buffer {
+    const encoding = contentEncoding.trim().toLowerCase();
+    if (encoding === "gzip") {
+        return zlib.gunzipSync(body, { maxOutputLength: maxBytes });
+    }
+    if (encoding === "deflate") {
+        return zlib.inflateSync(body, { maxOutputLength: maxBytes });
+    }
+    return body;
 }
