@@ -43,7 +43,17 @@
     "vbproj",
     "visual basic",
     "add package",
-    "slnx"
+    "slnx",
+    "outdated packages",
+    "deprecated packages",
+    "vulnerable packages",
+    "nuget audit",
+    "cve",
+    "dependency management",
+    "update packages",
+    ".net core",
+    "packagereference",
+    "nuget update"
   ],
   "icon": "media/packagehub-logo.png",
   "galleryBanner": {
