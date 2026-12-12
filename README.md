@@ -81,7 +81,7 @@ The mark appears at the end of the package line after a scan.
 | Deprecated | The package is deprecated. A newer version is shown when one exists. |
 | Check | The scan read that project and the package is not vulnerable, outdated or deprecated. |
 
-A check is drawn only when the installed, vulnerable, outdated and deprecated lists all include that project, so a project the scan could not read stays unmarked. The NU1901–NU1904 underline and the text above the line stay too: the mark does not replace them. The mark is not clickable, and moving the cursor over it does not run `dotnet`.
+A check is drawn only when the installed, vulnerable, outdated and deprecated lists all include that project, so a project the scan could not read stays unmarked. The NU1901–NU1904 underline and the text above the line stay too: the mark does not replace them. Hover a mark for **Update to …**, **Open Advisory** and **Why is this here?** links. Hovering does not run `dotnet`.
 
 ### A hover that explains the warning
 
