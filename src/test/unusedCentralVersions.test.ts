@@ -29,6 +29,25 @@ suite("Unused central versions", () => {
         assert.strictEqual(unused[0].filePath, file);
     });
 
+    test("a reference under a Condition counts as used", () => {
+        const file = path.resolve("/w/Directory.Packages.props");
+        const project = `<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFrameworks>net8.0;net462</TargetFrameworks></PropertyGroup>
+  <ItemGroup><PackageReference Include="Serilog" /></ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net462'">
+    <PackageReference Include="Unused.Package" />
+  </ItemGroup>
+  <!-- <PackageReference Include="Global.Analyzer" /> -->
+</Project>`;
+        // The evaluation of a multi-targeted project leaves the net462 reference out.
+        const unused = findUnusedCentralVersions(
+            [{ filePath: file, text: props }],
+            [evaluation(["Serilog"])],
+            [{ filePath: path.resolve("/w/Lib.csproj"), text: project }]
+        );
+        assert.deepStrictEqual(unused.map((item) => item.id), ["Global.Analyzer"]);
+    });
+
     test("removes whole lines and leaves comments alone", () => {
         const result = removePackageVersionsFromXml(props, ["unused.package", "Commented"]);
         assert.ok(!result.includes('Include="Unused.Package"'));

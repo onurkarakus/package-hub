@@ -59,4 +59,21 @@ suite("Version spec", () => {
         assert.strictEqual(setPropertyInXml(xml, "SerilogVersion", "3.1.1"), xml.replace("3.0.0", "3.1.1"));
         assert.strictEqual(setPropertyInXml(xml, "Other", "1.0.0"), undefined);
     });
+
+    test("sets only the definition that wins and leaves conditional ones alone", () => {
+        const xml = [
+            "<Project>",
+            "  <PropertyGroup Condition=\"'$(TargetFramework)' == 'net462'\">",
+            "    <JsonVersion>12.0.3</JsonVersion>",
+            "  </PropertyGroup>",
+            "  <PropertyGroup>",
+            "    <JsonVersion>13.0.1</JsonVersion>",
+            "  </PropertyGroup>",
+            "</Project>",
+        ].join("\n");
+        assert.deepStrictEqual(findPropertyDefinition([{ filePath: "/a/x.props", text: xml }], "JsonVersion"), { filePath: "/a/x.props", value: "13.0.1" });
+        assert.strictEqual(setPropertyInXml(xml, "JsonVersion", "13.0.3"), xml.replace("13.0.1", "13.0.3"));
+        const onlyConditional = "<Project><PropertyGroup Condition=\"'$(X)'=='1'\"><V>1.0.0</V></PropertyGroup></Project>";
+        assert.strictEqual(setPropertyInXml(onlyConditional, "V", "2.0.0"), undefined);
+    });
 });
