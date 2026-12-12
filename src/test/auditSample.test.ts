@@ -9,7 +9,9 @@ suite("Audit sample", function () {
     this.timeout(180000);
 
     // The graph tests read obj/project.assets.json. Restore first so the
-    // result does not depend on test order.
+    // result does not depend on test order. Restoring Consumer restores
+    // AuditQuickFix too, through its ProjectReference; a plain restore in the
+    // folder would only find AuditQuickFix.csproj.
     suiteSetup(async function () {
         this.timeout(300000);
         const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -17,7 +19,7 @@ suite("Audit sample", function () {
             return;
         }
         await new Promise<void>((resolve) => {
-            execFile("dotnet", ["restore"], { cwd: folder, timeout: 280000 }, () => resolve());
+            execFile("dotnet", ["restore", path.join("Consumer", "Consumer.csproj")], { cwd: folder, timeout: 280000 }, () => resolve());
         });
     });
 
